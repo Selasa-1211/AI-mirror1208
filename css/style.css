@@ -1,0 +1,333 @@
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: #000;
+  color: #fff;
+  overflow: hidden;
+
+  font-family:
+    "Noto Sans TC",
+    "Microsoft JhengHei",
+    sans-serif;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* 智慧鏡主畫面 */
+
+.mirror {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  max-width: 900px;
+  background: #000;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* 隱藏原始攝影機 */
+
+#video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 去背影像圖層 */
+
+#personCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 即時標註圖層 */
+
+#canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 頂部資訊 */
+
+.top-bar {
+  position: absolute;
+  top: 3%;
+  left: 4%;
+  right: 4%;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+
+  z-index: 10;
+}
+
+#time {
+  font-size: clamp(26px, 5vw, 48px);
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+#date {
+  font-size: clamp(12px, 2vw, 20px);
+  letter-spacing: 1px;
+}
+
+/* 圖示按鈕 */
+
+.icon-button {
+  border: none;
+  background: transparent;
+  color: white;
+  padding: 0;
+  cursor: pointer;
+}
+
+.icon-button svg {
+  width: 40px;
+  height: 40px;
+
+  fill: none;
+  stroke: white;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#cameraLight {
+  fill: #ff4141;
+  stroke: none;
+  display: none;
+}
+
+/* 待機追蹤清單 */
+
+#trackingList {
+  position: absolute;
+  left: 4%;
+  top: 36%;
+
+  font-size: clamp(14px, 2vw, 22px);
+  line-height: 1.9;
+
+  z-index: 3;
+}
+
+#trackingList p {
+  margin: 0 0 8px;
+}
+
+/* 橢圓定位框 */
+
+#guideFrame {
+  position: absolute;
+
+  width: min(78%, 48dvh);
+  height: 66%;
+
+  top: 16%;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  border: 3px solid white;
+  border-radius: 50%;
+
+  pointer-events: none;
+
+  transition:
+    border-color 0.25s,
+    opacity 0.8s;
+
+  z-index: 4;
+}
+
+#guideFrame.not-ready {
+  border-color: #ff4d4d;
+}
+
+#guideFrame.ready {
+  border-color: #80df65;
+}
+
+#guideFrame.fade {
+  opacity: 0;
+}
+
+/* 倒數數字 */
+
+#countdown {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+
+  transform: translate(-50%, -50%);
+
+  font-size: clamp(70px, 15vw, 140px);
+  font-weight: bold;
+
+  text-shadow: 0 0 20px #000;
+
+  z-index: 5;
+}
+
+/* 拍照閃光 */
+
+#flash {
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+#flash.active {
+  animation: flashEffect 0.4s ease-out;
+}
+
+@keyframes flashEffect {
+
+  0% {
+    opacity: 0.85;
+  }
+
+  100% {
+    opacity: 0;
+  }
+
+}
+
+/* 系統提示 */
+
+#statusMessage {
+  position: absolute;
+
+  bottom: 7%;
+  left: 5%;
+  width: 90%;
+
+  text-align: center;
+  font-size: clamp(14px, 2vw, 22px);
+  line-height: 1.7;
+
+  text-shadow: 0 0 8px #000;
+
+  z-index: 5;
+}
+
+/* 語音互動 */
+
+#voiceArea {
+  position: absolute;
+  bottom: 6%;
+  left: 0;
+  width: 100%;
+
+  text-align: center;
+
+  z-index: 6;
+}
+
+.voice-control {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+#voiceButton {
+  width: 54px;
+  height: 54px;
+
+  border: 2px solid white;
+  border-radius: 50%;
+
+  display: grid;
+  place-items: center;
+}
+
+#voiceButton svg {
+  width: 30px;
+  height: 30px;
+}
+
+.voice-line {
+  width: 45px;
+  border-top: 3px dotted white;
+}
+
+#voiceArea p {
+  margin: 10px 0;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+/* 開發測試按鈕 */
+
+#debugPanel {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  width: 100%;
+
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+
+  z-index: 30;
+}
+
+#debugPanel button {
+  padding: 6px 12px;
+  font-size: 11px;
+
+  background: rgba(50, 50, 50, 0.8);
+  border: 1px solid #555;
+  border-radius: 5px;
+
+  color: #ccc;
+  cursor: pointer;
+}
+
+#debugPanel button:hover {
+  background: #555;
+}
+
+#debugPanel button.active {
+  border-color: #80df65;
+  color: #80df65;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}

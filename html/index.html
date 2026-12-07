@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>照見｜AI 智慧鏡</title>
+
+ <link rel="stylesheet" href="../css/style.css">
+<script type="module" src="../js/script.js"></script>
+</head>
+
+<body>
+
+  <main id="mirror" class="mirror">
+
+    <!-- 原始攝影機影像 -->
+    <video id="video" autoplay playsinline muted></video>
+
+    <!-- 去背影像 -->
+    <canvas id="personCanvas"></canvas>
+
+    <!-- 即時標註 -->
+    <canvas id="canvas"></canvas>
+
+    <!-- 頂部資訊 -->
+    <header class="top-bar">
+
+      <div class="clock">
+        <div id="time">08 : 37</div>
+        <div id="date">8 Dec, Tue</div>
+      </div>
+
+      <button id="cameraButton"
+              class="icon-button"
+              aria-label="開啟或關閉攝影機">
+
+        <svg viewBox="0 0 32 32">
+          <path d="M5 8 H10 L12 5 H20 L22 8 H27 V26 H5 Z"/>
+          <circle cx="16" cy="17" r="6"/>
+
+          <line id="cameraSlash"
+                x1="3" y1="3" x2="29" y2="29"/>
+
+          <circle id="cameraLight"
+                  cx="25" cy="11" r="2"/>
+        </svg>
+
+      </button>
+
+    </header>
+
+    <!-- 待機追蹤清單 -->
+    <section id="trackingList">
+      <p>追蹤清單：</p>
+      <div id="trackingItems">
+        尚未建立追蹤紀錄
+      </div>
+    </section>
+
+    <!-- 臉部定位框 -->
+    <div id="guideFrame" hidden></div>
+
+    <!-- 倒數數字 -->
+    <div id="countdown" hidden></div>
+
+    <!-- 拍照閃光 -->
+    <div id="flash"></div>
+
+    <!-- 系統提示 -->
+    <div id="statusMessage" hidden></div>
+
+    <!-- 語音互動區 -->
+    <footer id="voiceArea">
+
+      <div class="voice-control">
+
+        <span class="voice-line"></span>
+
+        <button id="voiceButton"
+                class="icon-button"
+                aria-label="播放語音提示">
+
+          <svg viewBox="0 0 32 32">
+            <rect x="12" y="3"
+                  width="8" height="17" rx="4"/>
+
+            <path d="M8 15 V17 A8 8 0 0 0 24 17 V15"/>
+
+            <line x1="16" y1="25"
+                  x2="16" y2="29"/>
+
+            <line x1="11" y1="29"
+                  x2="21" y2="29"/>
+          </svg>
+
+        </button>
+
+        <span class="voice-line"></span>
+
+      </div>
+
+      <p>照見小幫手，隨時為你服務</p>
+
+    </footer>
+
+    <!-- 開發測試按鈕 -->
+    <div id="debugPanel">
+
+      <button id="previewButton">
+        隱藏去背影像
+      </button>
+
+      <button id="demoButton">
+        示範標註
+      </button>
+
+      <button id="fullscreenButton">
+        全螢幕
+      </button>
+
+    </div>
+
+  </main>
+
+</body>
+</html>
