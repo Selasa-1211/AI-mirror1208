@@ -1,4 +1,3 @@
-
 import {
   FaceLandmarker,
   FilesetResolver,
@@ -10,59 +9,33 @@ import {
 // =====================================
 
 const mirror = document.getElementById("mirror");
-
 const video = document.getElementById("video");
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
-const personCanvas =
-  document.getElementById("personCanvas");
-
-const personCtx =
-  personCanvas.getContext("2d");
+const personCanvas = document.getElementById("personCanvas");
+const personCtx = personCanvas.getContext("2d");
 
 const timeElement = document.getElementById("time");
 const dateElement = document.getElementById("date");
 
-const cameraButton =
-  document.getElementById("cameraButton");
+const cameraButton = document.getElementById("cameraButton");
+const cameraSlash = document.getElementById("cameraSlash");
+const cameraLight = document.getElementById("cameraLight");
 
-const cameraSlash =
-  document.getElementById("cameraSlash");
+const trackingList = document.getElementById("trackingList");
+const guideFrame = document.getElementById("guideFrame");
+const countdown = document.getElementById("countdown");
+const flash = document.getElementById("flash");
+const statusMessage = document.getElementById("statusMessage");
 
-const cameraLight =
-  document.getElementById("cameraLight");
+const voiceArea = document.getElementById("voiceArea");
+const voiceButton = document.getElementById("voiceButton");
 
-const trackingList =
-  document.getElementById("trackingList");
-
-const guideFrame =
-  document.getElementById("guideFrame");
-
-const countdown =
-  document.getElementById("countdown");
-
-const flash =
-  document.getElementById("flash");
-
-const statusMessage =
-  document.getElementById("statusMessage");
-
-const voiceArea =
-  document.getElementById("voiceArea");
-
-const voiceButton =
-  document.getElementById("voiceButton");
-
-const previewButton =
-  document.getElementById("previewButton");
-
-const demoButton =
-  document.getElementById("demoButton");
-
-const fullscreenButton =
-  document.getElementById("fullscreenButton");
+const previewButton = document.getElementById("previewButton");
+const demoButton = document.getElementById("demoButton");
+const fullscreenButton = document.getElementById("fullscreenButton");
 
 // =====================================
 // 系統設定
@@ -88,7 +61,11 @@ let photoData = null;
 let starting = false;
 let sessionId = 0;
 
+// true：黑色背景去背模式
+// false：原始攝影機場景
+
 let previewEnabled = true;
+
 let demoEnabled = false;
 
 let annotations = [];
@@ -115,17 +92,11 @@ const NECK_WIDTH = 0.55;
 // 暫存 Canvas
 // =====================================
 
-const segmentCanvas =
-  document.createElement("canvas");
+const segmentCanvas = document.createElement("canvas");
+const segmentCtx = segmentCanvas.getContext("2d");
 
-const segmentCtx =
-  segmentCanvas.getContext("2d");
-
-const maskCanvas =
-  document.createElement("canvas");
-
-const maskCtx =
-  maskCanvas.getContext("2d");
+const maskCanvas = document.createElement("canvas");
+const maskCtx = maskCanvas.getContext("2d");
 
 // =====================================
 // 時間與日期
@@ -165,6 +136,53 @@ function updateClock() {
 updateClock();
 
 setInterval(updateClock, 1000);
+
+// =====================================
+// 去背與原始場景顯示切換
+// =====================================
+
+function updatePreviewMode() {
+
+  const showOriginal =
+    Boolean(cameraStream) && !previewEnabled;
+
+  // 顯示或隱藏原始攝影機影像
+
+  video.style.opacity =
+    showOriginal ? "1" : "0";
+
+  // 與去背 Canvas 使用相同的影像比例
+
+  video.style.objectFit = "contain";
+
+  video.style.objectPosition = "center";
+
+  // 左右鏡像
+
+  video.style.transform = "scaleX(-1)";
+
+  // 控制去背 Canvas
+
+  personCanvas.style.visibility =
+    previewEnabled ? "visible" : "hidden";
+
+  // 更新按鈕文字
+
+  previewButton.textContent =
+    previewEnabled
+      ? "隱藏去背影像"
+      : "開啟去背影像";
+
+  previewButton.classList.toggle(
+    "active",
+    !previewEnabled
+  );
+
+  previewButton.setAttribute(
+    "aria-pressed",
+    String(!previewEnabled)
+  );
+}
 
 // =====================================
 // 初始化雙模型
@@ -296,9 +314,7 @@ function setState(state) {
       if (currentState === "analyzing") {
 
         guideFrame.classList.add("fade");
-
       }
-
     });
   }
 
@@ -318,13 +334,15 @@ function setState(state) {
 function clearCanvas() {
 
   ctx.clearRect(
-    0, 0,
+    0,
+    0,
     canvas.width,
     canvas.height
   );
 
   personCtx.clearRect(
-    0, 0,
+    0,
+    0,
     personCanvas.width,
     personCanvas.height
   );
@@ -368,6 +386,7 @@ async function startCamera() {
       await navigator.mediaDevices.getUserMedia({
 
         video: {
+
           facingMode: "user",
 
           width: {
@@ -415,6 +434,10 @@ async function startCamera() {
     annotations = [];
 
     hasSegmentFrame = false;
+
+    // 根據目前模式顯示攝影機
+
+    updatePreviewMode();
 
     setState("scanning");
 
@@ -502,7 +525,11 @@ function mapPoint(point) {
   const rect = getDisplayRect();
 
   if (!rect) {
-    return { x: 0, y: 0 };
+
+    return {
+      x: 0,
+      y: 0
+    };
   }
 
   return {
@@ -520,13 +547,16 @@ function mapPoint(point) {
 
 function drawPerson(landmarks, now) {
 
+  // 原始場景模式不執行去背模型
+
+  if (!previewEnabled) return;
+
   personCtx.clearRect(
-    0, 0,
+    0,
+    0,
     personCanvas.width,
     personCanvas.height
   );
-
-  if (!previewEnabled) return;
 
   if (!imageSegmenter) return;
 
@@ -546,8 +576,11 @@ function drawPerson(landmarks, now) {
     lastSegmentTime = now;
 
     imageSegmenter.segmentForVideo(
+
       video,
+
       now,
+
       (result) => {
 
         const mask = result.categoryMask;
@@ -586,13 +619,21 @@ function drawPerson(landmarks, now) {
         const cheek2 = landmarks[454];
 
         const faceHeight = Math.max(
+
           0.01,
-          Math.abs(chin.y - forehead.y)
+
+          Math.abs(
+            chin.y - forehead.y
+          )
         );
 
         const faceWidth = Math.max(
+
           0.01,
-          Math.abs(cheek2.x - cheek1.x)
+
+          Math.abs(
+            cheek2.x - cheek1.x
+          )
         );
 
         const centerX =
@@ -627,7 +668,8 @@ function drawPerson(landmarks, now) {
 
           const category = categories[i];
 
-          const x = (i % mw + 0.5) / mw;
+          const x =
+            (i % mw + 0.5) / mw;
 
           const y =
             (Math.floor(i / mw) + 0.5) / mh;
@@ -707,7 +749,10 @@ function drawPerson(landmarks, now) {
           "source-over";
 
         segmentCtx.clearRect(
-          0, 0, vw, vh
+          0,
+          0,
+          vw,
+          vh
         );
 
         segmentCtx.drawImage(
@@ -862,8 +907,11 @@ function checkAlignment(landmarks) {
   // 拍攝距離
 
   if (
+
     faceWidth < guide.width * 0.30 ||
+
     faceHeight < guide.height * 0.25
+
   ) {
 
     return {
@@ -873,8 +921,11 @@ function checkAlignment(landmarks) {
   }
 
   if (
+
     faceWidth > guide.width * 0.95 ||
+
     faceHeight > guide.height * 0.90
+
   ) {
 
     return {
@@ -944,7 +995,8 @@ function detectFace() {
       // 清除上一幀標註
 
       ctx.clearRect(
-        0, 0,
+        0,
+        0,
         canvas.width,
         canvas.height
       );
@@ -956,12 +1008,15 @@ function detectFace() {
 
         lastFaceTime = now;
 
-        // 即時去背
+        // 只有去背模式才執行 Image Segmenter
 
-        drawPerson(
-          currentLandmarks,
-          now
-        );
+        if (previewEnabled) {
+
+          drawPerson(
+            currentLandmarks,
+            now
+          );
+        }
 
         // 拍照定位
 
@@ -1101,8 +1156,11 @@ function processAlignment(landmarks, now) {
 function takePhoto() {
 
   if (
+
     currentState !== "scanning" ||
+
     !video.videoWidth
+
   ) return;
 
   const photoCanvas =
@@ -1168,8 +1226,11 @@ function prepareAnalysis() {
   setTimeout(() => {
 
     if (
+
       activeSession !== sessionId ||
+
       currentState !== "analyzing"
+
     ) return;
 
     setState("result");
@@ -1215,7 +1276,6 @@ function createDemoAnnotations() {
 
       direction: "left"
     }
-
   ];
 
   statusMessage.textContent =
@@ -1256,7 +1316,10 @@ function drawAnnotations(landmarks) {
 
     12,
 
-    Math.min(20, canvas.width * 0.023)
+    Math.min(
+      20,
+      canvas.width * 0.023
+    )
   );
 
   annotations.forEach(item => {
@@ -1290,10 +1353,14 @@ function drawAnnotations(landmarks) {
     ctx.beginPath();
 
     ctx.arc(
+
       x,
       y,
+
       radius,
+
       0,
+
       Math.PI * 2
     );
 
@@ -1314,16 +1381,22 @@ function drawAnnotations(landmarks) {
       item.direction === "left" ? -1 : 1;
 
     if (
+
       direction === 1 &&
+
       x + radius + textWidth + 50 > canvas.width
+
     ) {
 
       direction = -1;
     }
 
     if (
+
       direction === -1 &&
+
       x - radius - textWidth - 50 < 0
+
     ) {
 
       direction = 1;
@@ -1347,7 +1420,10 @@ function drawAnnotations(landmarks) {
 
         x + radius + 35,
 
-        Math.max(cheek1.x, cheek2.x) + 25
+        Math.max(
+          cheek1.x,
+          cheek2.x
+        ) + 25
       );
 
     } else {
@@ -1356,8 +1432,10 @@ function drawAnnotations(landmarks) {
 
         x - radius - textWidth - 35,
 
-        Math.min(cheek1.x, cheek2.x) -
-          textWidth - 25
+        Math.min(
+          cheek1.x,
+          cheek2.x
+        ) - textWidth - 25
       );
     }
 
@@ -1366,7 +1444,9 @@ function drawAnnotations(landmarks) {
       8,
 
       Math.min(
+
         textX,
+
         canvas.width - textWidth - 16
       )
     );
@@ -1376,7 +1456,9 @@ function drawAnnotations(landmarks) {
       90,
 
       Math.min(
+
         y - 35,
+
         canvas.height - 100
       )
     );
@@ -1394,17 +1476,23 @@ function drawAnnotations(landmarks) {
     ctx.beginPath();
 
     ctx.moveTo(
+
       lineStartX,
+
       lineStartY
     );
 
     ctx.lineTo(
+
       lineStartX + 20 * direction,
+
       textY
     );
 
     ctx.lineTo(
+
       lineEndX,
+
       textY
     );
 
@@ -1414,7 +1502,8 @@ function drawAnnotations(landmarks) {
 
     ctx.shadowBlur = 0;
 
-    ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
+    ctx.fillStyle =
+      "rgba(0, 0, 0, 0.85)";
 
     ctx.fillRect(
 
@@ -1464,6 +1553,7 @@ function drawAnnotations(landmarks) {
 function speak(text) {
 
   if (!("speechSynthesis" in window)) {
+
     return;
   }
 
@@ -1524,7 +1614,8 @@ function stopCamera() {
 
   segmentCtx.clearRect(
 
-    0, 0,
+    0,
+    0,
 
     segmentCanvas.width,
 
@@ -1537,6 +1628,10 @@ function stopCamera() {
   }
 
   clearCanvas();
+
+  // 關閉攝影機時隱藏原始場景
+
+  updatePreviewMode();
 
   setState("standby");
 }
@@ -1563,7 +1658,7 @@ cameraButton.addEventListener(
 );
 
 // =====================================
-// 去背預覽切換
+// 去背與原始場景切換
 // =====================================
 
 previewButton.addEventListener(
@@ -1572,28 +1667,50 @@ previewButton.addEventListener(
 
   () => {
 
+    // 切換去背狀態
+
     previewEnabled = !previewEnabled;
 
     hasSegmentFrame = false;
 
     lastSegmentTime = -Infinity;
 
+    // 清除上一張去背影像
+
     personCtx.clearRect(
 
-      0, 0,
+      0,
+      0,
 
       personCanvas.width,
 
       personCanvas.height
     );
 
-    previewButton.textContent =
+    // 清除暫存去背影像
+
+    segmentCtx.clearRect(
+
+      0,
+      0,
+
+      segmentCanvas.width,
+
+      segmentCanvas.height
+    );
+
+    // 更新攝影機顯示模式
+
+    updatePreviewMode();
+
+    console.log(
 
       previewEnabled
 
-        ? "隱藏去背影像"
+        ? "已切換至黑色背景去背模式"
 
-        : "顯示去背影像";
+        : "已切換至原始攝影機場景"
+    );
   }
 );
 
@@ -1610,7 +1727,9 @@ demoButton.addEventListener(
     demoEnabled = !demoEnabled;
 
     demoButton.classList.toggle(
+
       "active",
+
       demoEnabled
     );
 
@@ -1698,12 +1817,16 @@ fullscreenButton.addEventListener(
 // =====================================
 
 window.addEventListener(
+
   "pagehide",
+
   stopCamera
 );
 
 // =====================================
 // 初始狀態
 // =====================================
+
+updatePreviewMode();
 
 setState("standby");
